@@ -30,20 +30,21 @@ append_dot_mydomain                  = no
 masquerade_domains                   = example.com
 maximal_queue_lifetime               = 3d
 bounce_queue_lifetime                = 3d
+tls_random_source                    = dev:/dev/urandom
+tls_preempt_cipherlist               = yes
+tls_ssl_options                      = NO_COMPRESSION, NO_RENEGOTIATION
+tls_high_cipherlist                  = ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305
+tls_config_file                      = /opt/local/etc/postfix/tls_config.conf
+tls_config_name                      = postfix
 smtpd_proxy_timeout                  = 100s
-smtpd_discard_ehlo_keywords          = silent-discard, dsn
-smtpd_use_tls                        = yes
-smtpd_tls_security_level             = may
+smtpd_discard_ehlo_keywords          = chunking, silent-discard, dsn
+smtpd_tls_security_level             = encrypt
 smtpd_tls_auth_only                  = yes
 smtpd_tls_received_header            = yes
 smtpd_tls_cert_file                  = /opt/local/etc/ssl/cert.pem
 smtpd_tls_key_file                   = /opt/local/etc/ssl/private/cert.key
 smtpd_tls_CAfile                     = /etc/ssl/certs/ca-certificates.crt
 smtpd_tls_session_cache_database     = btree:${data_directory}/smtpd_sessions
-tls_random_source                    = dev:/dev/urandom
-tls_high_cipherlist                  = EECDH+AESGCM:EDH+AESGCM
-tls_preempt_cipherlist               = yes
-tls_ssl_options                      = NO_COMPRESSION, NO_RENEGOTIATION
 smtpd_tls_protocols                  = >=TLSv1.2
 smtpd_tls_mandatory_protocols        = >=TLSv1.2
 tlsproxy_tls_protocols               = >=TLSv1.2
@@ -51,9 +52,6 @@ tlsproxy_tls_mandatory_protocols     = >=TLSv1.2
 smtpd_tls_exclude_ciphers            = EXPORT,LOW,MD5,SEED,IDEA,RC2
 smtpd_tls_mandatory_ciphers          = high
 smtpd_tls_ciphers                    = high
-smtpd_tls_eecdh_grade                = ultra
-smtpd_tls_dh1024_param_file          = /opt/local/etc/postfix/dh2048.pem
-smtpd_tls_dh512_param_file           = /opt/local/etc/postfix/dh512.pem
 smtpd_tls_loglevel                   = 1
 disable_vrfy_command                 = yes
 smtpd_helo_required                  = yes
@@ -70,11 +68,11 @@ smtpd_recipient_restrictions         = permit_mynetworks,
                                        reject_unknown_reverse_client_hostname,
                                        reject_unauth_destination,
                                        reject_unauth_pipelining,
-#                                       reject_rbl_client dnsbl.qutic.com,
-#                                       reject_rbl_client zen.spamhaus.org,
-#                                       reject_rbl_client ix.dnsbl.manitu.net,
-#                                       reject_rbl_client bl.blocklist.de,
-#                                       reject_rbl_client dnsbl.sorbs.net,
+                                       reject_rbl_client dnsbl.qutic.com,
+                                       reject_rbl_client zen.spamhaus.org,
+#                                      reject_rbl_client ix.dnsbl.manitu.net,
+#                                      reject_rbl_client bl.blocklist.de,
+#                                      reject_rbl_client dnsbl.sorbs.net,
                                        check_policy_service unix:private/policy-spf,
                                        reject_unverified_recipient,
                                        permit
@@ -86,10 +84,7 @@ smtpd_sasl_authenticated_header      = no
 smtpd_sasl_security_options          = noanonymous, noplaintext
 smtpd_sasl_tls_security_options      = noanonymous
 broken_sasl_auth_clients             = yes
-smtp_use_tls                         = yes
-# smtp_dns_support_level               = dnssec
-# smtp_tls_security_level              = dane
-smtp_tls_security_level              = may
+smtp_tls_security_level              = encrypt
 smtp_tls_note_starttls_offer         = yes
 smtp_tls_CAfile                      = /etc/ssl/certs/ca-certificates.crt
 smtp_tls_session_cache_database      = btree:${data_directory}/smtp_sessions
@@ -125,33 +120,39 @@ virtual_mailbox_base                 = /var/mail/vhosts
 smtp_destination_concurrency_limit   = 1
 smtp_destination_rate_delay          = 30s
 smtp_extra_recipient_limit           = 10
+# smtp_header_checks                   = pcre:/opt/local/etc/postfix/submission_header_cleanup
 inet_protocols                       = ipv4
 smtputf8_enable                      = no
-compatibility_level                  = 2
+compatibility_level                  = 3.6
 policy-spf_time_limit                = 3600
 dkim_milter                          = inet:127.0.0.1:12345
 dmarc_milter                         = inet:127.0.0.1:54321
 amavisd_milter                       = inet:127.0.0.1:8899
-non_smtpd_milters                    = inet:127.0.0.1:8899
+non_smtpd_milters                    = inet:127.0.0.1:12345,
+                                       inet:127.0.0.1:54321,
+                                       inet:127.0.0.1:8899
 milter_default_action                = accept
-unknown_local_recipient_reject_code  = 550
-unknown_relay_recipient_reject_code  = 550
-unknown_virtual_alias_reject_code    = 550
-unknown_virtual_mailbox_reject_code  = 550
-unverified_recipient_reject_code     = 550
+# unknown_local_recipient_reject_code  = 550
+# unknown_relay_recipient_reject_code  = 550
+# unknown_virtual_alias_reject_code    = 550
+# unknown_virtual_mailbox_reject_code  = 550
+# unverified_recipient_reject_code     = 550
 postscreen_access_list               = permit_mynetworks
                                        cidr:/opt/local/etc/postfix/postscreen_spf_whitelist.cidr
                                        #cidr:/opt/local/etc/postfix/postscreen_spf_blacklist.cidr
-postscreen_blacklist_action          = drop
+postscreen_denylist_action           = drop
 postscreen_greet_action              = enforce
 postscreen_dnsbl_threshold           = 2
 postscreen_dnsbl_sites               = dnsbl.qutic.com*2
                                        zen.spamhaus.org*2
-                                       ix.dnsbl.manitu.net*2
+#                                      ix.dnsbl.manitu.net*2
+#                                      dnsbl.sorbs.net*1
                                        bl.blocklist.de*1
-                                       dnsbl.sorbs.net*1
+                                       multi.uribl.com*1
+                                       multi.surbl.org*1
+                                       spam.dnsbl.anonmails.de*1
 postscreen_dnsbl_action              = enforce
-postscreen_dnsbl_whitelist_threshold = -1
+postscreen_dnsbl_allowlist_threshold = -1
 postscreen_pipelining_enable         = yes
 postscreen_non_smtp_command_enable   = yes
 postscreen_bare_newline_enable       = yes

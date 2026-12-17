@@ -35,8 +35,8 @@ smtp_tls_security_level             = may
 smtp_tls_note_starttls_offer        = yes
 smtp_tls_CAfile                     = /etc/ssl/certs/ca-certificates.crt
 smtp_tls_session_cache_database     = btree:${data_directory}/smtp_sessions
-smtp_tls_protocols                  = >=TLSv1.1
-smtp_tls_mandatory_protocols        = >=TLSv1.1
+smtp_tls_protocols                  = >=TLSv1.0
+smtp_tls_mandatory_protocols        = >=TLSv1.0
 smtp_tls_exclude_ciphers            = EXPORT,LOW,MD5,aDSS,kECDHe,kECDHr,kDHd,kDHr,SEED,IDEA,RC2
 smtp_tls_mandatory_ciphers          = high
 smtp_tls_loglevel                   = 1
